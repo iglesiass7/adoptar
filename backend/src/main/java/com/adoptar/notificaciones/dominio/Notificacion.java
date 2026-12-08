@@ -24,6 +24,9 @@ import java.util.Objects;
 @Table(name = "notificaciones")
 public class Notificacion extends EntidadAuditada {
 
+    /** Largo máximo del mensaje: el de la columna {@code mensaje VARCHAR(500)}. */
+    public static final int LARGO_MAXIMO = 500;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -35,7 +38,7 @@ public class Notificacion extends EntidadAuditada {
     @Column(nullable = false, length = 40)
     private TipoNotificacion tipo;
 
-    @Column(nullable = false, length = 500)
+    @Column(nullable = false, length = LARGO_MAXIMO)
     private String mensaje;
 
     @Column(nullable = false)
@@ -46,7 +49,7 @@ public class Notificacion extends EntidadAuditada {
     }
 
     /**
-     * Constructor principal del dominio.
+     * Constructor principal del dominio. La notificación nace sin leer.
      */
     public Notificacion(Long usuarioId, TipoNotificacion tipo, String mensaje) {
         this.usuarioId = Objects.requireNonNull(usuarioId, "El usuarioId no puede ser nulo");
@@ -69,21 +72,15 @@ public class Notificacion extends EntidadAuditada {
         this.leida = true;
     }
 
-    /**
-     * Regla de negocio / seguridad: verifica si la notificación pertenece al usuario indicado.
-     */
-    public boolean perteneceA(Long usuarioId) {
-        return this.usuarioId != null && this.usuarioId.equals(usuarioId);
-    }
-
     private static String validarMensaje(String mensaje) {
-        if (mensaje == null || mensaje.trim().isEmpty()) {
+        if (mensaje == null || mensaje.isBlank()) {
             throw new IllegalArgumentException("El mensaje de la notificación no puede estar vacío");
         }
-        if (mensaje.length() > 500) {
-            throw new IllegalArgumentException("El mensaje no puede superar los 500 caracteres");
+        String limpio = mensaje.strip();
+        if (limpio.length() > LARGO_MAXIMO) {
+            throw new IllegalArgumentException("El mensaje no puede superar los " + LARGO_MAXIMO + " caracteres");
         }
-        return mensaje.trim();
+        return limpio;
     }
 
     // --- Getters ---
@@ -108,4 +105,3 @@ public class Notificacion extends EntidadAuditada {
         return leida;
     }
 }
-

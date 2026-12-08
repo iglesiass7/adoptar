@@ -34,18 +34,16 @@ public class refugioService {
 
     // CU-23: El admin verifica un refugio
     public refugio verificarRefugio(Long usuarioId) {
-        refugio refugio = refugioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Refugio no encontrado"));
-        
+        refugio refugio = obtener(usuarioId); // si no existe: 404 (con RuntimeException salía un 500)
+
         refugio.setEstadoVerificacion(estadoverificacion.VERIFICADO);
         return refugioRepository.save(refugio);
     }
 
     // CU-24: El admin rechaza un refugio
     public refugio rechazarRefugio(Long usuarioId) {
-        refugio refugio = refugioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Refugio no encontrado"));
-        
+        refugio refugio = obtener(usuarioId);
+
         refugio.setEstadoVerificacion(estadoverificacion.RECHAZADO);
         return refugioRepository.save(refugio);
     }

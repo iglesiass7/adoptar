@@ -5,13 +5,14 @@ import com.adoptar.notificaciones.dominio.SolicitudEstadoCambiadoEvent;
 import com.adoptar.notificaciones.dominio.TipoNotificacion;
 import com.adoptar.notificaciones.dto.NotificacionResponse;
 import com.adoptar.notificaciones.repository.NotificacionRepository;
-import com.adoptar.shared.exception.AccesoDenegadoException;
 import com.adoptar.shared.exception.RecursoNoEncontradoException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 
@@ -41,8 +42,8 @@ public class NotificacionService {
      */
     public List<NotificacionResponse> obtenerNotificacionesDeUsuario(Long usuarioId, boolean soloNoLeidas) {
         List<Notificacion> notificaciones = soloNoLeidas
-                ? notificacionRepository.findByUsuarioIdAndLeidaFalseOrderByCreatedAtDesc(usuarioId)
-                : notificacionRepository.findByUsuarioIdOrderByCreatedAtDesc(usuarioId);
+                ? notificacionRepository.findByUsuarioIdAndLeidaFalseOrderByCreatedAtDescIdDesc(usuarioId)
+                : notificacionRepository.findByUsuarioIdOrderByCreatedAtDescIdDesc(usuarioId);
 
         return notificaciones.stream()
                 .map(NotificacionResponse::desdeEntidad)
@@ -57,79 +58,86 @@ public class NotificacionService {
     }
 
     /**
-     * Obtiene una notificación específica validando que pertenezca al usuario autenticado.
+     * Obtiene una notificación del usuario.
+     *
+     * @throws RecursoNoEncontradoException si no existe o es de otro usuario
      */
     public NotificacionResponse obtenerPorId(Long id, Long usuarioId) {
-        Notificacion notificacion = buscarPorIdYValidarPertenencia(id, usuarioId);
+        return NotificacionResponse.desdeEntidad(buscarDelUsuario(id, usuarioId));
+    }
+
+    /**
+     * CU-26: Marca una notificación como leída. No hace falta llamar a save(): al terminar
+     * la transacción, JPA guarda solo el cambio (y la auditoría actualiza updated_at).
+     */
+    @Transactional
+    public NotificacionResponse marcarComoLeida(Long id, Long usuarioId) {
+        Notificacion notificacion = buscarDelUsuario(id, usuarioId);
+        notificacion.marcarComoLeida();
         return NotificacionResponse.desdeEntidad(notificacion);
     }
 
     /**
-     * CU-26: Marca una notificación como leída.
-     */
-    @Transactional
-    public NotificacionResponse marcarComoLeida(Long id, Long usuarioId) {
-        Notificacion notificacion = buscarPorIdYValidarPertenencia(id, usuarioId);
-        notificacion.marcarComoLeida();
-        Notificacion guardada = notificacionRepository.save(notificacion);
-        return NotificacionResponse.desdeEntidad(guardada);
-    }
-
-    /**
-     * Marca todas las notificaciones pendientes del usuario como leídas en lote.
+     * Marca todas las notificaciones pendientes del usuario como leídas.
+     * Pasa por la entidad (y no por un UPDATE masivo) para que la regla quede en el dominio
+     * y la auditoría actualice updated_at.
      */
     @Transactional
     public void marcarTodasComoLeidas(Long usuarioId) {
-        notificacionRepository.marcarTodasComoLeidasDeUsuario(usuarioId);
+        notificacionRepository.findByUsuarioIdAndLeidaFalseOrderByCreatedAtDescIdDesc(usuarioId)
+                .forEach(Notificacion::marcarComoLeida);
     }
 
     /**
-     * Elimina una notificación asegurando que pertenezca al usuario.
+     * Elimina una notificación del usuario.
+     *
+     * @throws RecursoNoEncontradoException si no existe o es de otro usuario
      */
     @Transactional
     public void eliminar(Long id, Long usuarioId) {
-        Notificacion notificacion = buscarPorIdYValidarPertenencia(id, usuarioId);
-        notificacionRepository.delete(notificacion);
+        notificacionRepository.delete(buscarDelUsuario(id, usuarioId));
     }
 
     /**
-     * Crea y persiste una nueva notificación en el sistema.
+     * Crea y persiste una nueva notificación. Otros módulos la pueden usar para avisos
+     * directos (por ejemplo, un aviso de SISTEMA cuando el admin verifica un refugio).
      */
     @Transactional
     public NotificacionResponse crearNotificacion(Long usuarioId, TipoNotificacion tipo, String mensaje) {
-        Notificacion notificacion = Notificacion.crear(usuarioId, tipo, mensaje);
-        Notificacion guardada = notificacionRepository.save(notificacion);
-        log.info("Notificación creada para usuario {}: [{}] {}", usuarioId, tipo, mensaje);
+        Notificacion guardada = notificacionRepository.save(Notificacion.crear(usuarioId, tipo, mensaje));
+        // Sin el texto: puede tener datos personales (por ejemplo, el motivo de un rechazo)
+        log.debug("Notificación {} creada para el usuario {} ({})", guardada.getId(), usuarioId, tipo);
         return NotificacionResponse.desdeEntidad(guardada);
     }
 
     /**
-     * Patrón Observer: escucha eventos de dominio emitidos ante cambios en las solicitudes
-     * de adopción y genera la notificación automáticamente sin acoplar los módulos.
+     * Patrón Observer: escucha los cambios de estado de las solicitudes y genera el aviso,
+     * sin que el módulo de solicitudes sepa cómo se guarda o se muestra.
+     * <p>
+     * Dos decisiones importantes:
+     * <ul>
+     *   <li>{@code AFTER_COMMIT}: el aviso se crea recién cuando se confirmó la transacción que
+     *   publicó el evento. Si el cambio de la solicitud se deshace, no se avisa nada.</li>
+     *   <li>{@code REQUIRES_NEW}: se guarda en una transacción propia. Si crear el aviso falla,
+     *   el cambio de la solicitud ya quedó guardado y no se deshace por eso (Spring deja el error en el log).</li>
+     * </ul>
+     * {@code fallbackExecution}: si alguien publica el evento fuera de una transacción, igual se avisa.
      */
-    @EventListener
-    @Transactional
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void alCambiarEstadoSolicitud(SolicitudEstadoCambiadoEvent evento) {
-        String mensaje = construirMensaje(evento);
+        log.debug("La solicitud {} pasó a {}: se avisa al usuario {}",
+                evento.solicitudId(), evento.nuevoEstado(), evento.usuarioDestinatarioId());
+        String mensaje = evento.tipo().mensaje(evento.nombreMascota(), evento.detalle());
         crearNotificacion(evento.usuarioDestinatarioId(), evento.tipo(), mensaje);
     }
 
-    private Notificacion buscarPorIdYValidarPertenencia(Long id, Long usuarioId) {
-        Notificacion notificacion = notificacionRepository.findById(id)
+    /**
+     * La notificación tiene que ser del usuario. Si es de otro, responde 404 igual que si no
+     * existiera: así no se puede averiguar qué ids existen.
+     */
+    private Notificacion buscarDelUsuario(Long id, Long usuarioId) {
+        return notificacionRepository.findByIdAndUsuarioId(id, usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Notificación", id));
-
-        if (!notificacion.perteneceA(usuarioId)) {
-            throw new AccesoDenegadoException("No tenés permiso para acceder a esta notificación");
-        }
-
-        return notificacion;
-    }
-
-    private String construirMensaje(SolicitudEstadoCambiadoEvent evento) {
-        if (evento.detalle() != null && !evento.detalle().isBlank()) {
-            return "Tu solicitud para " + evento.nombreMascota() + ": " + evento.detalle();
-        }
-        return "Tu solicitud para " + evento.nombreMascota() + " ha cambiado al estado: " + evento.nuevoEstado();
     }
 }
-
