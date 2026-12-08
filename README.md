@@ -103,7 +103,13 @@ contraseña `adoptar123`.
 | `ana@adoptar.test` | Adoptante con perfil completo y una solicitud enviada por Lola |
 | `bruno@adoptar.test` | Adoptante sin perfil completo (todavía no puede solicitar) |
 
-En producción (perfil `prod`) no se cargan.
+En producción (perfil `prod`) no se cargan, salvo que se pida con la variable
+`SPRING_FLYWAY_LOCATIONS`, como en el deploy de la demo.
+
+## Deploy
+
+La app se publica gratis en Render (backend y front) con la base en Neon. Cada merge a `dev`
+con la CI en verde se publica solo. Paso a paso y cuentas de demo: [docs/deploy.md](docs/deploy.md).
 
 ## Tests
 

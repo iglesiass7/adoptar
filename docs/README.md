@@ -3,6 +3,9 @@
 | Documento | Qué tiene |
 | --- | --- |
 | [propuesta.pdf](propuesta.pdf) | Propuesta presentada a la cátedra: alcance, stack, arquitectura y plan de trabajo |
+| [m1-usuarios.md](m1-usuarios.md) | M1 · Usuarios: casos de uso, endpoints y reglas |
+| [m3-solicitudes.md](m3-solicitudes.md) | M3 · Solicitudes: casos de uso, estados, reglas y decisiones |
+| [deploy.md](deploy.md) | Cómo está publicada la app (Render + Neon) y cuentas de demo |
 
 Pendiente para la entrega:
 

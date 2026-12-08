@@ -1,0 +1,60 @@
+# Blueprint de Render: los dos servicios del deploy, descriptos como código (ver docs/deploy.md).
+# Render lo lee cuando se crea el Blueprint desde el dashboard (New → Blueprint).
+#
+#   adoptar-api   backend Spring Boot, se construye con backend/Dockerfile
+#   adoptar       front React, sitio estático
+#
+# La base de datos no está acá: va en Neon, que es gratis y no vence
+# (la base gratis de Render se borra a los 30 días).
+services:
+  - type: web
+    name: adoptar-api
+    runtime: docker
+    plan: free
+    # Misma zona que la base en Neon (AWS us-east-1), así cada consulta tarda poco
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Cada merge a dev se publica solo, pero recién cuando la CI (los tests) pasó en GitHub
+    branch: dev
+    autoDeployTrigger: checksPass
+    healthCheckPath: /actuator/health
+    envVars:
+      # Conexión a Neon: Render los pide al crear el Blueprint (ver docs/deploy.md)
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # URL del front, para CORS (por ejemplo https://adoptar.onrender.com)
+      - key: CORS_ORIGENES
+        sync: false
+      # Clave para firmar los tokens: Render genera una al azar
+      - key: JWT_SECRETO
+        generateValue: true
+      # Carga los datos de prueba para la demo (contraseña de todos los usuarios: adoptar123).
+      # Ojo: el repo es público, así que esas cuentas las puede usar cualquiera (ver docs/deploy.md)
+      - key: SPRING_FLYWAY_LOCATIONS
+        value: classpath:db/migration,classpath:db/demo
+
+  - type: web
+    name: adoptar
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    branch: dev
+    autoDeployTrigger: checksPass
+    envVars:
+      # URL del backend (por ejemplo https://adoptar-api.onrender.com). Vite la mete en el build
+      - key: VITE_API_URL
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      # Las rutas del front (por ejemplo /mascotas/3) las resuelve React: siempre se sirve index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
