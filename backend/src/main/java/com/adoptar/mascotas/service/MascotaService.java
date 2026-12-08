@@ -78,6 +78,12 @@ public class MascotaService {
         return MascotaFichaResponse.de(mascota, refugios.obtener(mascota.getRefugioId()).getRazonSocial());
     }
 
+    /** Para otros módulos (por ejemplo solicitudes): la entidad mascota. */
+    @Transactional(readOnly = true)
+    public Mascota obtener(Long id) {
+        return buscarPorId(id);
+    }
+
     /**
      * CU-09 · Editar una mascota. Solo el refugio que la publicó.
      *
