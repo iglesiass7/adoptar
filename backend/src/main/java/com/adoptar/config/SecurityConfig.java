@@ -36,6 +36,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
                         // El catálogo se puede mirar sin cuenta; publicar o editar mascotas requiere token
                         .requestMatchers(HttpMethod.GET, "/api/v1/mascotas/**").permitAll()
+                        // Publicar, editar o dar de baja mascotas: solo refugios (que esté VERIFICADO lo controla el service)
+                        .requestMatchers("/api/v1/mascotas/**").hasRole("REFUGIO")
                         // Administración: solo ADMIN
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // El perfil de adoptante (CU-04) es solo para adoptantes
