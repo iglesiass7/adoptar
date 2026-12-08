@@ -90,8 +90,8 @@ class SeguridadTests {
 
     @Test
     void elCatalogoSePuedeMirarSinCuentaPeroNoModificar() throws Exception {
-        // 404 y no 401: pasa la seguridad (el endpoint de mascotas todavía no existe)
-        mvc.perform(get("/api/v1/mascotas")).andExpect(status().isNotFound());
+        // 200 y no 401: el catálogo es público (ahora lo responde el módulo de mascotas)
+        mvc.perform(get("/api/v1/mascotas")).andExpect(status().isOk());
 
         mvc.perform(post("/api/v1/mascotas").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
