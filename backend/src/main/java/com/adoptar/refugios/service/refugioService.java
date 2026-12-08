@@ -47,4 +47,18 @@ public class refugioService {
         refugio.setEstadoVerificacion(estadoverificacion.RECHAZADO);
         return refugioRepository.save(refugio);
     }
+
+        // Para el perfil público (cualquiera puede verlo)
+    public refugio obtenerPorId(Long id) {
+        return refugioRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Refugio no encontrado"));
+    }
+
+    // Para el panel del refugio (el refugio logueado)
+    // Nota: Acá después recibiremos el ID del token de seguridad. Por ahora lo pasamos por parámetro.
+    public refugio obtenerMiPerfil(Long usuarioId) {
+        return refugioRepository.findById(usuarioId)
+                .orElseThrow(() -> new RuntimeException("Perfil de refugio no encontrado"));
+    }
+
 }
