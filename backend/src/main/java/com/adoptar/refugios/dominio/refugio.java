@@ -2,8 +2,6 @@ package com.adoptar.refugios.dominio;
 
 import com.adoptar.shared.EntidadAuditada;
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Table(name = "refugios")
@@ -32,11 +30,6 @@ public class refugio extends EntidadAuditada {
     @Column(name = "estado_verificacion", nullable = false)
     private estadoverificacion estadoVerificacion = estadoverificacion.PENDIENTE;
 
-    // Relación con el cuestionario (M3, pero lo maneja el refugio)
-    @OneToMany(mappedBy = "refugio", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("orden ASC")
-    private List<pregunta> cuestionario = new ArrayList<>();
-
     // --- Getters y Setters ---
     public Long getUsuarioId() { return usuarioId; }
     public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
@@ -61,9 +54,6 @@ public class refugio extends EntidadAuditada {
 
     public estadoverificacion getEstadoVerificacion() { return estadoVerificacion; }
     public void setEstadoVerificacion(estadoverificacion estadoVerificacion) { this.estadoVerificacion = estadoVerificacion; }
-
-    public List<pregunta> getCuestionario() { return cuestionario; }
-    public void setCuestionario(List<pregunta> cuestionario) { this.cuestionario = cuestionario; }
 
     // Regla de negocio clave
     public boolean puedePublicar() {
