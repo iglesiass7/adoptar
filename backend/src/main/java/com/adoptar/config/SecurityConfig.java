@@ -3,6 +3,7 @@ package com.adoptar.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -27,6 +28,8 @@ public class SecurityConfig {
         return http
                 // API REST sin sesiones ni formularios HTML: CSRF no aplica
                 .csrf(csrf -> csrf.disable())
+                // Deja que el front (en otro dominio) llame a la API. Qué dominios: ver CorsConfig
+                .cors(Customizer.withDefaults())
                 // Cada request se autentica sola con su token: el servidor no guarda sesiones
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(rutas -> rutas

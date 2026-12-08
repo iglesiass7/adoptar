@@ -1,0 +1,19 @@
+# Perfil de PRODUCCIÓN (lo activa el Dockerfile). Pensado para el deploy gratis:
+# un servidor chico (512 MB de RAM) y una base en Neon que se duerme cuando nadie la usa.
+#
+# La conexión a la base NO va acá: se pasa con variables de entorno en Render
+# (SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD). Ver docs/deploy.md.
+
+spring:
+  datasource:
+    hikari:
+      # Pocas conexiones: alcanza de sobra para una demo y gasta menos memoria
+      maximum-pool-size: 5
+      # Sin conexiones abiertas de más: si la app no recibe pedidos, Neon puede dormir la base
+      # y no gasta las horas de cómputo del plan gratis
+      minimum-idle: 0
+      idle-timeout: 60000
+
+logging:
+  level:
+    root: INFO

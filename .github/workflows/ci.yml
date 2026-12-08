@@ -1,11 +1,12 @@
-# Integración continua: en cada push a main y en cada pull request
+# Integración continua: en cada push a main o dev y en cada pull request
 # compila el backend, corre sus tests, y revisa y compila el frontend.
-# Si algo falla, el PR no se puede mergear (con la protección de main activada).
+# Si algo falla, el PR no se puede mergear (con la protección de main activada),
+# y Render no publica ese commit (render.yaml usa autoDeployTrigger: checksPass).
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 jobs:

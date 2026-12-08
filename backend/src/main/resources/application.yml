@@ -50,3 +50,9 @@ management:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+adoptar:
+  cors:
+    # Páginas que pueden llamar a la API desde el navegador, separadas por coma (ver CorsConfig).
+    # En producción va la URL del front, por ejemplo: CORS_ORIGENES=https://adoptar.onrender.com
+    origenes: ${CORS_ORIGENES:http://localhost:5173}
