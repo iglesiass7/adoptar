@@ -48,17 +48,14 @@ public class refugioService {
         return refugioRepository.save(refugio);
     }
 
-        // Para el perfil público (cualquiera puede verlo)
+    // Para el perfil público (cualquiera puede verlo). Si no existe: 404.
     public refugio obtenerPorId(Long id) {
-        return refugioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Refugio no encontrado"));
+        return obtener(id);
     }
 
-    // Para el panel del refugio (el refugio logueado)
-    // Nota: Acá después recibiremos el ID del token de seguridad. Por ahora lo pasamos por parámetro.
+    // Para el panel del refugio: el controller pasa el id del usuario logueado (sale del token).
     public refugio obtenerMiPerfil(Long usuarioId) {
-        return refugioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Perfil de refugio no encontrado"));
+        return obtener(usuarioId);
     }
 
 }

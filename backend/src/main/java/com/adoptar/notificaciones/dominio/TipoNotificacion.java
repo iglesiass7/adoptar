@@ -1,5 +1,7 @@
 package com.adoptar.notificaciones.dominio;
 
+import com.adoptar.solicitudes.dominio.EstadoSolicitud;
+
 /**
  * Tipos de notificaciones automáticas del sistema AdoptAR.
  * <p>
@@ -41,6 +43,25 @@ public enum TipoNotificacion {
 
     TipoNotificacion(String plantilla) {
         this.plantilla = plantilla;
+    }
+
+    /**
+     * Qué aviso corresponde a cada estado nuevo de una solicitud.
+     * <p>
+     * Es un switch sobre el enum sin {@code default}: si el módulo de solicitudes agrega un
+     * estado, esto deja de compilar hasta que alguien decida qué aviso le toca.
+     */
+    public static TipoNotificacion segun(EstadoSolicitud estado) {
+        return switch (estado) {
+            case ENVIADA -> SOLICITUD_RECIBIDA;
+            case EN_REVISION -> SOLICITUD_EN_REVISION;
+            case ENTREVISTA -> ENTREVISTA_PROGRAMADA;
+            case APROBADA -> SOLICITUD_APROBADA;
+            case RECHAZADA -> SOLICITUD_RECHAZADA;
+            case CANCELADA -> SOLICITUD_CANCELADA;
+            case EXPIRADA -> SOLICITUD_EXPIRADA;
+            case COMPLETADA -> ADOPCION_COMPLETADA;
+        };
     }
 
     /**

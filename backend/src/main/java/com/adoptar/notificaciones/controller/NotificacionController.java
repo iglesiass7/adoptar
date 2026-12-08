@@ -26,8 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>
  * Casos de uso cubiertos:
  * <ul>
- *   <li>CU-25: Consultar notificaciones del usuario autenticado (con filtro opcional de no leídas).</li>
- *   <li>CU-26: Marcar notificación como leída.</li>
+ *   <li>CU-26: Ver mis notificaciones: listarlas (con filtro opcional de no leídas), contarlas,
+ *   marcarlas como leídas y borrarlas.</li>
+ *   <li>CU-25 (los avisos automáticos) no tiene endpoint: lo genera {@link NotificacionService}
+ *   cuando una solicitud cambia de estado.</li>
  * </ul>
  */
 @RestController
@@ -42,7 +44,7 @@ public class NotificacionController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar mis notificaciones (CU-25)",
+    @Operation(summary = "Listar mis notificaciones (CU-26)",
             description = "Las más nuevas primero. Con soloNoLeidas=true devuelve solo las pendientes de leer.")
     public List<NotificacionResponse> listar(@AuthenticationPrincipal Jwt token,
                                              @RequestParam(defaultValue = "false") boolean soloNoLeidas) {

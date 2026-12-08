@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.adoptar.notificaciones.dominio.Notificacion;
 import com.adoptar.notificaciones.dominio.TipoNotificacion;
+import com.adoptar.solicitudes.dominio.EstadoSolicitud;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,6 +46,18 @@ class NotificacionTest {
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> Notificacion.crear(USUARIO, null, "Hola"))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void cadaEstadoDeLaSolicitudTieneSuAviso() {
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.ENVIADA)).isEqualTo(TipoNotificacion.SOLICITUD_RECIBIDA);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.EN_REVISION)).isEqualTo(TipoNotificacion.SOLICITUD_EN_REVISION);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.ENTREVISTA)).isEqualTo(TipoNotificacion.ENTREVISTA_PROGRAMADA);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.APROBADA)).isEqualTo(TipoNotificacion.SOLICITUD_APROBADA);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.RECHAZADA)).isEqualTo(TipoNotificacion.SOLICITUD_RECHAZADA);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.CANCELADA)).isEqualTo(TipoNotificacion.SOLICITUD_CANCELADA);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.EXPIRADA)).isEqualTo(TipoNotificacion.SOLICITUD_EXPIRADA);
+        assertThat(TipoNotificacion.segun(EstadoSolicitud.COMPLETADA)).isEqualTo(TipoNotificacion.ADOPCION_COMPLETADA);
     }
 
     @Test

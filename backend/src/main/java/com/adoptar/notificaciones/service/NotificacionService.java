@@ -1,11 +1,11 @@
 package com.adoptar.notificaciones.service;
 
 import com.adoptar.notificaciones.dominio.Notificacion;
-import com.adoptar.notificaciones.dominio.SolicitudEstadoCambiadoEvent;
 import com.adoptar.notificaciones.dominio.TipoNotificacion;
 import com.adoptar.notificaciones.dto.NotificacionResponse;
 import com.adoptar.notificaciones.repository.NotificacionRepository;
 import com.adoptar.shared.exception.RecursoNoEncontradoException;
+import com.adoptar.solicitudes.dominio.SolicitudEstadoCambiadoEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,15 +15,16 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Servicio de aplicación para la gestión de notificaciones.
  * <p>
- * Orquesta los casos de uso CU-25 y CU-26, abre transacciones y hace cumplir
- * las reglas de acceso (un usuario solo ve y modifica sus propias notificaciones).
+ * CU-25: genera los avisos automáticos cuando una solicitud cambia de estado.
+ * CU-26: cada usuario ve, marca como leídas y borra solo sus propias notificaciones.
  * <p>
- * Implementa el patrón Observer mediante un listener de eventos de Spring ({@link #alCambiarEstadoSolicitud})
- * para recibir avisos de otros módulos de forma desacoplada.
+ * Implementa el patrón Observer mediante un listener de eventos de Spring ({@link #alCambiarEstadoSolicitud}):
+ * el módulo de solicitudes publica su evento y no sabe que este módulo existe.
  */
 @Service
 @Transactional(readOnly = true)
@@ -38,7 +39,7 @@ public class NotificacionService {
     }
 
     /**
-     * CU-25: Lista las notificaciones de un usuario ordenadas por fecha descendente.
+     * CU-26: Lista las notificaciones de un usuario ordenadas por fecha descendente.
      */
     public List<NotificacionResponse> obtenerNotificacionesDeUsuario(Long usuarioId, boolean soloNoLeidas) {
         List<Notificacion> notificaciones = soloNoLeidas
@@ -111,8 +112,12 @@ public class NotificacionService {
     }
 
     /**
-     * Patrón Observer: escucha los cambios de estado de las solicitudes y genera el aviso,
+     * CU-25 · Patrón Observer: escucha los cambios de estado de las solicitudes y genera el aviso,
      * sin que el módulo de solicitudes sepa cómo se guarda o se muestra.
+     * <p>
+     * El estado nuevo define el tipo de aviso ({@link TipoNotificacion#segun}) y el aviso le llega
+     * a la otra parte: si el cambio lo hizo el adoptante (enviar, cancelar), al refugio; si lo hizo
+     * el refugio o el sistema (revisar, aprobar, rechazar, dar de baja la mascota, vencer), al adoptante.
      * <p>
      * Dos decisiones importantes:
      * <ul>
@@ -126,10 +131,17 @@ public class NotificacionService {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void alCambiarEstadoSolicitud(SolicitudEstadoCambiadoEvent evento) {
+        Long destinatario = aQuienAvisar(evento);
+        TipoNotificacion tipo = TipoNotificacion.segun(evento.estadoNuevo());
         log.debug("La solicitud {} pasó a {}: se avisa al usuario {}",
-                evento.solicitudId(), evento.nuevoEstado(), evento.usuarioDestinatarioId());
-        String mensaje = evento.tipo().mensaje(evento.nombreMascota(), evento.detalle());
-        crearNotificacion(evento.usuarioDestinatarioId(), evento.tipo(), mensaje);
+                evento.solicitudId(), evento.estadoNuevo(), destinatario);
+        crearNotificacion(destinatario, tipo, tipo.mensaje(evento.nombreMascota(), evento.detalle()));
+    }
+
+    /** A la otra parte: si el cambio lo hizo el adoptante, al refugio; si no, al adoptante. */
+    private static Long aQuienAvisar(SolicitudEstadoCambiadoEvent evento) {
+        boolean loHizoElAdoptante = Objects.equals(evento.hechoPor(), evento.adoptanteId());
+        return loHizoElAdoptante ? evento.refugioId() : evento.adoptanteId();
     }
 
     /**
