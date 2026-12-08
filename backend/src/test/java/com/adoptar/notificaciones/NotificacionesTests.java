@@ -10,8 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.adoptar.TestcontainersConfiguration;
-import com.adoptar.notificaciones.dominio.SolicitudEstadoCambiadoEvent;
-import com.adoptar.notificaciones.dominio.TipoNotificacion;
+import com.adoptar.solicitudes.dominio.EstadoSolicitud;
+import com.adoptar.solicitudes.dominio.SolicitudEstadoCambiadoEvent;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,10 +30,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * CU-25 y CU-26 · Ver mis notificaciones y marcarlas como leídas.
+ * CU-25 y CU-26 · Los avisos automáticos y ver mis notificaciones.
  * <p>
- * Las notificaciones se generan como en la app real: publicando el evento de cambio de estado
- * de una solicitud dentro de una transacción (patrón Observer).
+ * Las notificaciones se generan como en la app real: publicando el evento del módulo de
+ * solicitudes dentro de una transacción (patrón Observer). El flujo completo con solicitudes
+ * de verdad está en {@code com.adoptar.solicitudes.AvisosDelFlujoTests}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -56,20 +57,24 @@ class NotificacionesTests {
     @Autowired
     PlatformTransactionManager transacciones;
 
-    /** Token y id de Carla, una adoptante. */
+    /** Carla es una adoptante; Sur, el refugio de la mascota. Token e id de cada una. */
     String carla;
     long carlaId;
+    String sur;
+    long surId;
 
     @BeforeEach
     void preparar() throws Exception {
         jdbc.execute("TRUNCATE usuarios RESTART IDENTITY CASCADE");
         carla = adoptante("carla@mail.com");
         carlaId = idDe("carla@mail.com");
+        sur = refugio("sur@refugio.org", "30-71234567-1");
+        surId = idDe("sur@refugio.org");
     }
 
     @Test
-    void elCambioDeEstadoDeUnaSolicitudLeLlegaAlAdoptante() throws Exception {
-        notificar(carlaId, TipoNotificacion.SOLICITUD_RECHAZADA, "el patio no tiene cerco");
+    void siElRefugioCambiaLaSolicitudLeAvisaAlAdoptante() throws Exception {
+        avisarAlAdoptante(carlaId, EstadoSolicitud.RECHAZADA, "el patio no tiene cerco");
 
         listar(carla, false)
                 .andExpect(status().isOk())
@@ -78,12 +83,48 @@ class NotificacionesTests {
                 .andExpect(jsonPath("$[0].mensaje").value("Tu solicitud para Lola fue rechazada: el patio no tiene cerco"))
                 .andExpect(jsonPath("$[0].leida").value(false))
                 .andExpect(jsonPath("$[0].fechaCreacion").isNotEmpty());
+        listar(sur, false).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void siElAdoptanteEnviaUnaSolicitudLeAvisaAlRefugio() throws Exception {
+        avisarAlRefugio(EstadoSolicitud.ENVIADA);
+
+        listar(sur, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].tipo").value("SOLICITUD_RECIBIDA"))
+                .andExpect(jsonPath("$[0].mensaje").value("Recibiste una nueva solicitud de adopción para Lola"));
+        listar(carla, false).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void unaCancelacionLeLlegaALaOtraParte() throws Exception {
+        avisarAlRefugio(EstadoSolicitud.CANCELADA);                        // la canceló Carla
+        avisarAlAdoptante(carlaId, EstadoSolicitud.CANCELADA, null);       // la canceló el refugio
+
+        listar(sur, false)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].tipo").value("SOLICITUD_CANCELADA"));
+        listar(carla, false)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].tipo").value("SOLICITUD_CANCELADA"));
+    }
+
+    @Test
+    void losCambiosQueHaceElSistemaLeLleganAlAdoptante() throws Exception {
+        // Vencimiento a los 30 días: no lo hizo nadie (hechoPor = null)
+        publicar(evento(carlaId, EstadoSolicitud.EXPIRADA, null, null), carlaId);
+
+        listar(carla, false)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].tipo").value("SOLICITUD_EXPIRADA"));
     }
 
     @Test
     void siLaTransaccionQuePublicoElEventoSeDeshaceNoSeAvisaNada() throws Exception {
         new TransactionTemplate(transacciones).executeWithoutResult(transaccion -> {
-            eventos.publishEvent(evento(carlaId, TipoNotificacion.SOLICITUD_APROBADA, null));
+            eventos.publishEvent(evento(carlaId, EstadoSolicitud.APROBADA, surId, null));
             transaccion.setRollbackOnly();
         });
 
@@ -91,29 +132,9 @@ class NotificacionesTests {
     }
 
     @Test
-    void unRefugioTambienVeSusNotificaciones() throws Exception {
-        mvc.perform(post("/api/v1/auth/registro/refugio")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"email": "sur@refugio.org", "password": "%s", "nombre": "Refugio Sur",
-                                 "razonSocial": "Refugio Sur", "cuit": "30-71234567-1",
-                                 "provincia": "Buenos Aires", "localidad": "Quilmes"}
-                                """.formatted(CLAVE)))
-                .andExpect(status().isCreated());
-        String sur = token("sur@refugio.org");
-
-        notificar(idDe("sur@refugio.org"), TipoNotificacion.SOLICITUD_RECIBIDA, null);
-
-        listar(sur, false)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].mensaje").value("Recibiste una nueva solicitud de adopción para Lola"));
-    }
-
-    @Test
     void lasMasNuevasPrimeroYSePuedenFiltrarLasNoLeidas() throws Exception {
-        long vieja = notificar(carlaId, TipoNotificacion.SOLICITUD_EN_REVISION, null);
-        notificar(carlaId, TipoNotificacion.ENTREVISTA_PROGRAMADA, "el jueves a las 18");
+        long vieja = avisarAlAdoptante(carlaId, EstadoSolicitud.EN_REVISION, null);
+        avisarAlAdoptante(carlaId, EstadoSolicitud.ENTREVISTA, "el jueves a las 18");
         marcarLeida(carla, vieja).andExpect(status().isOk());
 
         listar(carla, false)
@@ -127,8 +148,8 @@ class NotificacionesTests {
 
     @Test
     void marcarUnaComoLeidaBajaElContador() throws Exception {
-        long primera = notificar(carlaId, TipoNotificacion.SOLICITUD_EN_REVISION, null);
-        notificar(carlaId, TipoNotificacion.ENTREVISTA_PROGRAMADA, null);
+        long primera = avisarAlAdoptante(carlaId, EstadoSolicitud.EN_REVISION, null);
+        avisarAlAdoptante(carlaId, EstadoSolicitud.ENTREVISTA, null);
         contarNoLeidas(carla).andExpect(status().isOk()).andExpect(content().string("2"));
 
         marcarLeida(carla, primera)
@@ -141,8 +162,8 @@ class NotificacionesTests {
 
     @Test
     void marcarTodasComoLeidasDejaElContadorEnCero() throws Exception {
-        notificar(carlaId, TipoNotificacion.SOLICITUD_EN_REVISION, null);
-        notificar(carlaId, TipoNotificacion.ENTREVISTA_PROGRAMADA, null);
+        avisarAlAdoptante(carlaId, EstadoSolicitud.EN_REVISION, null);
+        avisarAlAdoptante(carlaId, EstadoSolicitud.ENTREVISTA, null);
 
         mvc.perform(patch(URL + "/marcar-todas-leidas").header(HttpHeaders.AUTHORIZATION, bearer(carla)))
                 .andExpect(status().isNoContent());
@@ -154,7 +175,7 @@ class NotificacionesTests {
 
     @Test
     void borrarUnaNotificacion() throws Exception {
-        long id = notificar(carlaId, TipoNotificacion.SOLICITUD_CANCELADA, null);
+        long id = avisarAlAdoptante(carlaId, EstadoSolicitud.CANCELADA, null);
 
         borrar(carla, id).andExpect(status().isNoContent());
 
@@ -165,8 +186,8 @@ class NotificacionesTests {
     @Test
     void lasDeOtroUsuarioNoSePuedenVerNiTocar() throws Exception {
         String juan = adoptante("juan@mail.com");
-        long deJuan = notificar(idDe("juan@mail.com"), TipoNotificacion.SOLICITUD_APROBADA, null);
-        notificar(carlaId, TipoNotificacion.SOLICITUD_RECHAZADA, null);
+        long deJuan = avisarAlAdoptante(idDe("juan@mail.com"), EstadoSolicitud.APROBADA, null);
+        avisarAlAdoptante(carlaId, EstadoSolicitud.RECHAZADA, "no tiene patio");
 
         listar(carla, false)
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -187,7 +208,7 @@ class NotificacionesTests {
     void elUsuarioSaleDelTokenYNoDeUnEncabezado() throws Exception {
         adoptante("juan@mail.com");
         long juanId = idDe("juan@mail.com");
-        notificar(juanId, TipoNotificacion.SOLICITUD_APROBADA, null);
+        avisarAlAdoptante(juanId, EstadoSolicitud.APROBADA, null);
 
         // La primera versión aceptaba X-Usuario-Id: no tiene que servir para ver las de otro
         mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, bearer(carla)).header("X-Usuario-Id", juanId))
@@ -205,18 +226,28 @@ class NotificacionesTests {
 
     // ----- Ayudas -----
 
-    /**
-     * Publica el evento dentro de una transacción que se confirma, como lo va a hacer el módulo
-     * de solicitudes. Devuelve el id de la notificación que se creó.
-     */
-    private long notificar(long usuarioId, TipoNotificacion tipo, String detalle) {
-        new TransactionTemplate(transacciones)
-                .executeWithoutResult(transaccion -> eventos.publishEvent(evento(usuarioId, tipo, detalle)));
-        return jdbc.queryForObject("SELECT max(id) FROM notificaciones WHERE usuario_id = ?", Long.class, usuarioId);
+    /** El refugio cambió la solicitud del adoptante: el aviso le llega al adoptante. Devuelve su id. */
+    private long avisarAlAdoptante(long adoptanteId, EstadoSolicitud estado, String detalle) {
+        return publicar(evento(adoptanteId, estado, surId, detalle), adoptanteId);
     }
 
-    private static SolicitudEstadoCambiadoEvent evento(long usuarioId, TipoNotificacion tipo, String detalle) {
-        return new SolicitudEstadoCambiadoEvent(usuarioId, 1L, tipo, "Lola", tipo.name(), detalle);
+    /** Carla hizo el cambio (enviar, cancelar): el aviso le llega al refugio. Devuelve su id. */
+    private long avisarAlRefugio(EstadoSolicitud estado) {
+        return publicar(evento(carlaId, estado, carlaId, null), surId);
+    }
+
+    /**
+     * Publica el evento dentro de una transacción que se confirma, como lo hace el módulo de
+     * solicitudes. Devuelve el id de la última notificación del destinatario.
+     */
+    private long publicar(SolicitudEstadoCambiadoEvent evento, long destinatario) {
+        new TransactionTemplate(transacciones).executeWithoutResult(transaccion -> eventos.publishEvent(evento));
+        return jdbc.queryForObject("SELECT max(id) FROM notificaciones WHERE usuario_id = ?", Long.class, destinatario);
+    }
+
+    /** Un cambio en una solicitud por Lola, la mascota del refugio Sur. */
+    private SolicitudEstadoCambiadoEvent evento(long adoptanteId, EstadoSolicitud estado, Long hechoPor, String detalle) {
+        return new SolicitudEstadoCambiadoEvent(1L, adoptanteId, surId, "Lola", estado, hechoPor, detalle);
     }
 
     /** Registra un adoptante por la API e inicia sesión. Devuelve el token. */
@@ -226,6 +257,19 @@ class NotificacionesTests {
                         .content("""
                                 {"email": "%s", "password": "%s", "nombre": "Adoptante"}
                                 """.formatted(email, CLAVE)))
+                .andExpect(status().isCreated());
+        return token(email);
+    }
+
+    /** Registra un refugio por la API e inicia sesión. Devuelve el token. */
+    private String refugio(String email, String cuit) throws Exception {
+        mvc.perform(post("/api/v1/auth/registro/refugio")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s", "password": "%s", "nombre": "Refugio Sur",
+                                 "razonSocial": "Refugio Sur", "cuit": "%s",
+                                 "provincia": "Buenos Aires", "localidad": "Quilmes"}
+                                """.formatted(email, CLAVE, cuit)))
                 .andExpect(status().isCreated());
         return token(email);
     }

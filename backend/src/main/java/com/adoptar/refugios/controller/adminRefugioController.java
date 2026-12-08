@@ -7,8 +7,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Bajo /api/v1/admin/**: SecurityConfig deja entrar solo al rol ADMIN.
+// (Con /api/admin/... no entraba en esa regla y cualquier usuario logueado podía verificar refugios.)
 @RestController
-@RequestMapping("/api/admin/refugios")
+@RequestMapping("/api/v1/admin/refugios")
 public class adminRefugioController {
 
     private final refugioService refugioService;

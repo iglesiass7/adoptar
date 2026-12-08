@@ -38,6 +38,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/mascotas/**").permitAll()
                         // Publicar, editar o dar de baja mascotas: solo refugios (que esté VERIFICADO lo controla el service)
                         .requestMatchers("/api/v1/mascotas/**").hasRole("REFUGIO")
+                        // Perfil propio del refugio (CU-23): solo refugios. Tiene que ir antes que la regla
+                        // pública de abajo, porque "/api/v1/refugios/*" también incluye "mi-perfil".
+                        .requestMatchers(HttpMethod.GET, "/api/v1/refugios/mi-perfil").hasRole("REFUGIO")
+                        // Perfil público de un refugio (CU-22): se puede ver sin cuenta
+                        .requestMatchers(HttpMethod.GET, "/api/v1/refugios/*").permitAll()
                         // Administración: solo ADMIN
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // El perfil de adoptante (CU-04) es solo para adoptantes

@@ -275,6 +275,7 @@ stateDiagram-v2
   `refugioService.obtener(refugioId)` antes de listar preguntas activas o crear nuevas.
 - **M5 · Notificaciones:** Cada cambio de estado en M3 publica
   `com.adoptar.solicitudes.dominio.SolicitudEstadoCambiadoEvent` como evento de dominio para
-  desacoplar la emisión de avisos. (Nota: actualmente `notificaciones` escucha su propio
-  `com.adoptar.notificaciones.dominio.SolicitudEstadoCambiadoEvent`, pendiente de unificar el
-  contrato de evento si se conectan ambos módulos en un listener común.)
+  desacoplar la emisión de avisos. `NotificacionService` lo escucha después del commit: el estado
+  nuevo define el tipo de aviso y el aviso le llega a la otra parte (si el cambio lo hizo el
+  adoptante, al refugio; si no, al adoptante). La dependencia va en un solo sentido: M5 conoce a
+  M3 y M3 no sabe que M5 existe. `AvisosDelFlujoTests` prueba la cadena de punta a punta.
