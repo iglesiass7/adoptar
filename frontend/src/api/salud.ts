@@ -1,7 +1,6 @@
-// URL base de la API.
-// - En desarrollo queda vacía: Vite redirige /api y /actuator al backend (ver vite.config.ts).
-// - En producción se define VITE_API_URL con la URL pública del backend.
-export const API_URL = import.meta.env.VITE_API_URL ?? ''
+// Salud del backend (Spring Boot Actuator). No usa pedir() porque Actuator responde 503
+// con el detalle en el cuerpo cuando la base está caída, y eso no es un error para esta pantalla.
+import { API_URL } from './cliente'
 
 export type EstadoComponente = 'UP' | 'DOWN' | 'OUT_OF_SERVICE' | 'UNKNOWN'
 

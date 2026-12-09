@@ -11,6 +11,7 @@ import com.adoptar.solicitudes.dominio.AdoptanteMenorDeEdadException;
 import com.adoptar.solicitudes.dominio.Entrevista;
 import com.adoptar.solicitudes.dominio.EstadoSolicitud;
 import com.adoptar.solicitudes.dominio.LimiteSolicitudesActivasException;
+import com.adoptar.solicitudes.dominio.ModalidadEntrevista;
 import com.adoptar.solicitudes.dominio.Pregunta;
 import com.adoptar.solicitudes.dominio.PreguntasObligatoriasIncompletasException;
 import com.adoptar.solicitudes.dominio.RespuestaInvalidaException;
@@ -33,9 +34,15 @@ import com.adoptar.solicitudes.repository.PreguntaRepository;
 import com.adoptar.solicitudes.repository.SolicitudRepository;
 import com.adoptar.usuarios.dto.Pagina;
 import com.adoptar.usuarios.dto.PerfilAdoptanteResponse;
+import com.adoptar.usuarios.dto.UsuarioResponse;
 import com.adoptar.usuarios.service.PerfilAdoptanteService;
+import com.adoptar.usuarios.service.UsuarioService;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +65,9 @@ public class SolicitudService {
     public static final int MAX_SOLICITUDES_ACTIVAS = 3;
     public static final String MOTIVO_OTRA_APROBADA = "Otra solicitud fue aprobada";
     static final int MAXIMO_POR_PAGINA = 100;
+    /** Los avisos muestran la fecha de la entrevista en la hora de Argentina, no en UTC. */
+    private static final ZoneId ZONA_ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
+    private static final DateTimeFormatter FORMATO_ENTREVISTA = DateTimeFormatter.ofPattern("d/M/yyyy 'a las' HH:mm");
 
     private final SolicitudRepository solicitudes;
     private final PreguntaRepository preguntas;
@@ -65,6 +75,7 @@ public class SolicitudService {
     private final AdopcionRepository adopciones;
     private final MascotaService mascotaService;
     private final PerfilAdoptanteService perfilAdoptanteService;
+    private final UsuarioService usuarioService;
     private final EvaluadorCompatibilidad evaluadorCompatibilidad;
     private final ApplicationEventPublisher eventos;
 
@@ -74,6 +85,7 @@ public class SolicitudService {
                             AdopcionRepository adopciones,
                             MascotaService mascotaService,
                             PerfilAdoptanteService perfilAdoptanteService,
+                            UsuarioService usuarioService,
                             EvaluadorCompatibilidad evaluadorCompatibilidad,
                             ApplicationEventPublisher eventos) {
         this.solicitudes = solicitudes;
@@ -82,6 +94,7 @@ public class SolicitudService {
         this.adopciones = adopciones;
         this.mascotaService = mascotaService;
         this.perfilAdoptanteService = perfilAdoptanteService;
+        this.usuarioService = usuarioService;
         this.evaluadorCompatibilidad = evaluadorCompatibilidad;
         this.eventos = eventos;
     }
@@ -112,7 +125,7 @@ public class SolicitudService {
         publicarCambio(guardada, adoptanteId, null);
 
         EvaluacionCompatibilidad compatibilidad = evaluadorCompatibilidad.evaluar(perfil, mascota);
-        return SolicitudDetalleResponse.de(guardada, null, null, compatibilidad);
+        return SolicitudDetalleResponse.de(guardada, null, null, compatibilidad, adoptante(adoptanteId));
     }
 
     /** CU-14 · Lista las solicitudes enviadas por un adoptante, paginadas y más nuevas primero. */
@@ -123,7 +136,7 @@ public class SolicitudService {
         Page<Solicitud> resultado = estado == null
                 ? solicitudes.findByAdoptanteId(adoptanteId, pedido)
                 : solicitudes.findByAdoptanteIdAndEstado(adoptanteId, estado, pedido);
-        return Pagina.de(resultado, SolicitudResumenResponse::de);
+        return Pagina.de(resultado, resumenConNombre());
     }
 
     /** CU-15 · Lista las solicitudes recibidas por un refugio, con filtro opcional por estado y mascota. */
@@ -145,7 +158,7 @@ public class SolicitudService {
                     ? solicitudes.findByMascotaRefugioId(refugioId, pedido)
                     : solicitudes.findByMascotaRefugioIdAndEstado(refugioId, estado, pedido);
         }
-        return Pagina.de(resultado, SolicitudResumenResponse::de);
+        return Pagina.de(resultado, resumenConNombre());
     }
 
     /** CU-16 · Obtiene el detalle completo de una solicitud si el usuario es dueño o ADMIN. */
@@ -177,7 +190,7 @@ public class SolicitudService {
         solicitud.pasarAEntrevista();
         Entrevista entrevista = entrevistas.save(
                 Entrevista.agendar(solicitud, req.fecha(), req.modalidad(), req.notas()));
-        publicarCambio(solicitud, refugioId, "Entrevista " + req.modalidad() + " para el " + req.fecha());
+        publicarCambio(solicitud, refugioId, describirEntrevista(req.modalidad(), req.fecha()));
         return armarDetalle(solicitud, entrevista, adopciones.findBySolicitudId(solicitudId).orElse(null));
     }
 
@@ -310,13 +323,33 @@ public class SolicitudService {
         return armarDetalle(solicitud, entrevista, adopcion);
     }
 
+    /** "Entrevista por videollamada el 10/12/2026 a las 15:00" (va en el aviso que recibe el adoptante). */
+    static String describirEntrevista(ModalidadEntrevista modalidad, Instant fecha) {
+        return "Entrevista " + modalidad.descripcion() + " el " + FORMATO_ENTREVISTA.format(fecha.atZone(ZONA_ARGENTINA));
+    }
+
     private SolicitudDetalleResponse armarDetalle(Solicitud solicitud, Entrevista entrevista, Adopcion adopcion) {
         EvaluacionCompatibilidad compatibilidad = null;
         if (perfilAdoptanteService.tienePerfilCompleto(solicitud.getAdoptanteId())) {
             PerfilAdoptanteResponse perfil = perfilAdoptanteService.obtener(solicitud.getAdoptanteId());
             compatibilidad = evaluadorCompatibilidad.evaluar(perfil, solicitud.getMascota());
         }
-        return SolicitudDetalleResponse.de(solicitud, entrevista, adopcion, compatibilidad);
+        return SolicitudDetalleResponse.de(solicitud, entrevista, adopcion, compatibilidad,
+                adoptante(solicitud.getAdoptanteId()));
+    }
+
+    /** Nombre y contacto del adoptante, del módulo de usuarios: el refugio los necesita para coordinar. */
+    private SolicitudDetalleResponse.AdoptanteResumen adoptante(Long adoptanteId) {
+        UsuarioResponse usuario = usuarioService.obtener(adoptanteId);
+        return new SolicitudDetalleResponse.AdoptanteResumen(usuario.id(), usuario.nombre(), usuario.email(),
+                usuario.telefono());
+    }
+
+    /** Arma los resúmenes de una página buscando el nombre de cada adoptante una sola vez. */
+    private Function<Solicitud, SolicitudResumenResponse> resumenConNombre() {
+        Map<Long, String> nombres = new HashMap<>();
+        return solicitud -> SolicitudResumenResponse.de(solicitud, nombres.computeIfAbsent(
+                solicitud.getAdoptanteId(), id -> usuarioService.obtener(id).nombre()));
     }
 
     private void publicarCambio(Solicitud solicitud, Long hechoPor, String detalle) {
