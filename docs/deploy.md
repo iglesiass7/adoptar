@@ -84,6 +84,7 @@ La variable `SPRING_FLYWAY_LOCATIONS` hace que se carguen los datos de `db/demo`
 | --- | --- |
 | `admin@adoptar.test` | Administrador |
 | `refugio.sur@adoptar.test` | Refugio verificado |
+| `huellas.cba@adoptar.test` | Refugio verificado (Córdoba) |
 | `patitas.oeste@adoptar.test` | Refugio pendiente de verificación |
 | `ana@adoptar.test` | Adoptante con perfil completo |
 | `bruno@adoptar.test` | Adoptante sin perfil |

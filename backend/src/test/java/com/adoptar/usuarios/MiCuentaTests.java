@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * CU-05 · Gestionar mi cuenta: editar mis datos y cambiar la contraseña.
+ * Gestionar mi cuenta (extra al enunciado): editar mis datos y cambiar la contraseña.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

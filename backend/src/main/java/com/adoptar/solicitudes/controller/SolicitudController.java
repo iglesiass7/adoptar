@@ -63,7 +63,7 @@ public class SolicitudController {
     }
 
     @GetMapping("/recibidas")
-    @Operation(summary = "Listar solicitudes recibidas (CU-15)",
+    @Operation(summary = "Listar solicitudes recibidas (CU-23)",
             description = "Solo refugios. Permite filtrar por estado y por mascotaId propia (403 si es de otro refugio). "
                     + "Paginado (pagina empieza en 0, porPagina máximo 100), las más nuevas primero.")
     public Pagina<SolicitudResumenResponse> listarRecibidas(@AuthenticationPrincipal Jwt token,
@@ -76,7 +76,7 @@ public class SolicitudController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Ver detalle de una solicitud (CU-16)",
+    @Operation(summary = "Ver detalle de una solicitud (CU-14 y CU-23)",
             description = "Solo el adoptante dueño, el refugio de la mascota o ADMIN (si no, 403). Responde 404 si no existe.")
     public SolicitudDetalleResponse obtenerDetalle(@PathVariable Long id, @AuthenticationPrincipal Jwt token) {
         return solicitudService.obtenerDetalle(id, ControlRol.usuarioId(token), ControlRol.rol(token));
@@ -119,7 +119,7 @@ public class SolicitudController {
     }
 
     @PostMapping("/{id}/rechazar")
-    @Operation(summary = "Rechazar solicitud (CU-18)",
+    @Operation(summary = "Rechazar solicitud (CU-19)",
             description = "Solo el refugio dueño. Exige indicar un motivo no vacío.")
     public SolicitudDetalleResponse rechazar(@PathVariable Long id,
                                              @AuthenticationPrincipal Jwt token,
@@ -129,7 +129,7 @@ public class SolicitudController {
     }
 
     @PostMapping("/{id}/cancelar")
-    @Operation(summary = "Cancelar solicitud (CU-19)",
+    @Operation(summary = "Cancelar solicitud (CU-15)",
             description = "El adoptante puede cancelar cualquiera de sus solicitudes activas; el refugio solo si está APROBADA. "
                     + "Si estaba APROBADA, libera la mascota a DISPONIBLE.")
     public SolicitudDetalleResponse cancelar(@PathVariable Long id, @AuthenticationPrincipal Jwt token) {

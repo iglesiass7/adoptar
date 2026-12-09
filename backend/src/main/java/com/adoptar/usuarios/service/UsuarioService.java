@@ -93,7 +93,7 @@ public class UsuarioService {
     }
 
     /**
-     * CU-05 · Editar mis datos (nombre y teléfono).
+     * Gestionar mi cuenta (extra) · Editar mis datos (nombre y teléfono).
      *
      * @throws RecursoNoEncontradoException si la cuenta no existe
      */
@@ -105,7 +105,7 @@ public class UsuarioService {
     }
 
     /**
-     * CU-05 · Cambiar mi contraseña. Pide la actual antes de aceptar la nueva.
+     * Gestionar mi cuenta (extra) · Cambiar mi contraseña. Pide la actual antes de aceptar la nueva.
      *
      * @throws PasswordActualIncorrectaException si la contraseña actual no coincide
      */

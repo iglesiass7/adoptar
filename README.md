@@ -47,7 +47,7 @@ adoptar/
 │           ├── application.yml
 │           └── db/
 │               ├── migration/    esquema de la base (Flyway)
-│               └── demo/         datos de prueba (solo en desarrollo)
+│               └── demo/         datos de prueba (desarrollo y demo)
 ├── frontend/                 interfaz web (React + Vite)
 │   └── src/
 │       ├── api/                  cliente HTTP, tipos y una función por endpoint
@@ -55,7 +55,7 @@ adoptar/
 │       ├── componentes/          piezas comunes: encabezado, formularios, tarjetas
 │       ├── paginas/              una pantalla por caso de uso (adoptante/, refugio/, admin/)
 │       └── util/                 formatos de fecha y hooks para pedir datos
-├── docs/                     propuesta y diagramas
+├── docs/                     casos de uso, modelo, informe de diseño y un documento por módulo
 ├── docker-compose.yml        base de datos para desarrollo
 └── .env.example              configuración local (copiar como .env)
 ```
@@ -116,13 +116,23 @@ contraseña `adoptar123`.
 | Usuario | Para qué sirve |
 | --- | --- |
 | `admin@adoptar.test` | Administrador |
-| `refugio.sur@adoptar.test` | Refugio verificado, con 4 mascotas y su cuestionario |
+| `refugio.sur@adoptar.test` | Refugio verificado, con 6 mascotas y su cuestionario |
+| `huellas.cba@adoptar.test` | Refugio verificado en Córdoba, con 4 mascotas y sin cuestionario |
 | `patitas.oeste@adoptar.test` | Refugio pendiente de verificación (no puede publicar) |
 | `ana@adoptar.test` | Adoptante con perfil completo y una solicitud enviada por Lola |
 | `bruno@adoptar.test` | Adoptante sin perfil completo (todavía no puede solicitar) |
 
 En producción (perfil `prod`) no se cargan, salvo que se pida con la variable
-`SPRING_FLYWAY_LOCATIONS`, como en el deploy de la demo.
+`SPRING_FLYWAY_LOCATIONS`, como en el deploy de la demo. Las mascotas, las fotos y cómo reiniciar los
+datos están en [docs/datos-de-prueba.md](docs/datos-de-prueba.md).
+
+## Documentación
+
+Todo está en [docs/](docs/README.md). Para entender el diseño, en este orden:
+
+1. [Casos de uso](docs/casos-de-uso.md): los 28 del enunciado, las 15 reglas y los tres casos detallados.
+2. [Modelo del sistema](docs/modelo.md): módulos, clases, estados, base de datos y secuencias.
+3. [Informe de decisiones de diseño](docs/decisiones-de-diseno.md): arquitectura, patrones y por qué.
 
 ## Deploy
 

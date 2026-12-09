@@ -27,12 +27,12 @@ public class refugioService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Refugio", usuarioId));
     }
 
-    // CU-22: El admin ve los refugios pendientes
+    // CU-24: El admin ve los refugios pendientes
     public List<refugio> obtenerPendientes() {
         return refugioRepository.findByEstadoVerificacion(estadoverificacion.PENDIENTE);
     }
 
-    // CU-23: El admin verifica un refugio
+    // CU-24: El admin verifica un refugio
     public refugio verificarRefugio(Long usuarioId) {
         refugio refugio = obtener(usuarioId); // si no existe: 404 (con RuntimeException salía un 500)
 

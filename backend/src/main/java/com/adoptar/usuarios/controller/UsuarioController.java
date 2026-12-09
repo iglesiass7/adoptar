@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Endpoints de la cuenta del usuario logueado (CU-05).
+ * Endpoints de la cuenta del usuario logueado (gestionar mi cuenta: extra al enunciado).
  */
 @RestController
 @RequestMapping("/api/v1/usuarios")
@@ -38,7 +38,7 @@ public class UsuarioController {
     }
 
     @PutMapping("/yo")
-    @Operation(summary = "Editar mis datos (CU-05)", description = "Cambia el nombre y el teléfono. El mail y el rol no se cambian.")
+    @Operation(summary = "Editar mis datos", description = "Cambia el nombre y el teléfono. El mail y el rol no se cambian.")
     public UsuarioResponse editarMisDatos(@AuthenticationPrincipal Jwt token,
                                           @Valid @RequestBody ActualizarDatosRequest datos) {
         return usuarioService.actualizarDatos(Long.valueOf(token.getSubject()), datos);
@@ -46,7 +46,7 @@ public class UsuarioController {
 
     @PutMapping("/yo/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Cambiar mi contraseña (CU-05)",
+    @Operation(summary = "Cambiar mi contraseña",
             description = "Pide la contraseña actual. Responde 400 si no coincide.")
     public void cambiarMiPassword(@AuthenticationPrincipal Jwt token,
                                   @Valid @RequestBody CambioPasswordRequest datos) {

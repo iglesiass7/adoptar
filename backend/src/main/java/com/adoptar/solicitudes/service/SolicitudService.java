@@ -57,7 +57,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M3 · Solicitudes de adopción: casos de uso CU-13 a CU-20 y reacción a baja de mascotas.
+ * M3 · Solicitudes de adopción: casos de uso CU-13 a CU-20, los listados del panel del refugio (CU-23)
+ * y la reacción a la baja de mascotas.
  */
 @Service
 public class SolicitudService {
@@ -139,7 +140,7 @@ public class SolicitudService {
         return Pagina.de(resultado, resumenConNombre());
     }
 
-    /** CU-15 · Lista las solicitudes recibidas por un refugio, con filtro opcional por estado y mascota. */
+    /** CU-23 · Lista las solicitudes recibidas por un refugio, con filtro opcional por estado y mascota. */
     @Transactional(readOnly = true)
     public Pagina<SolicitudResumenResponse> listarRecibidas(Long refugioId, EstadoSolicitud estado, Long mascotaId,
                                                             int pagina, int porPagina) {
@@ -161,7 +162,7 @@ public class SolicitudService {
         return Pagina.de(resultado, resumenConNombre());
     }
 
-    /** CU-16 · Obtiene el detalle completo de una solicitud si el usuario es dueño o ADMIN. */
+    /** CU-14 y CU-23 · Obtiene el detalle completo de una solicitud si el usuario es dueño o ADMIN. */
     @Transactional(readOnly = true)
     public SolicitudDetalleResponse obtenerDetalle(Long solicitudId, Long usuarioId, String rol) {
         Solicitud solicitud = buscarPorId(solicitudId);
@@ -224,7 +225,7 @@ public class SolicitudService {
         return armarDetalle(solicitud);
     }
 
-    /** CU-18 · Rechaza la solicitud exigiendo un motivo. */
+    /** CU-19 · Rechaza la solicitud exigiendo un motivo. */
     @Transactional
     public SolicitudDetalleResponse rechazar(Long solicitudId, Long refugioId, RechazarSolicitudRequest req) {
         Solicitud solicitud = buscarDelRefugio(solicitudId, refugioId);
@@ -233,7 +234,7 @@ public class SolicitudService {
         return armarDetalle(solicitud);
     }
 
-    /** CU-19 · Cancela la solicitud (adoptante sobre cualquiera activa; refugio solo si está APROBADA). */
+    /** CU-15 (y flujo alternativo de CU-20) · Cancela la solicitud (adoptante sobre cualquiera activa; refugio solo si está APROBADA). */
     @Transactional
     public SolicitudDetalleResponse cancelar(Long solicitudId, Long usuarioId, String rol) {
         Solicitud solicitud = buscarPorId(solicitudId);
