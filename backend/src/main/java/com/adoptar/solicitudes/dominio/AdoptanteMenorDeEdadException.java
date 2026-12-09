@@ -3,7 +3,7 @@ package com.adoptar.solicitudes.dominio;
 import com.adoptar.shared.exception.ReglaDeNegocioException;
 
 /**
- * Regla 5: solo mayores de 18 años pueden enviar solicitudes de adopción.
+ * Regla 4: solo mayores de 18 años pueden enviar solicitudes de adopción.
  * Se traduce a HTTP 409.
  */
 public class AdoptanteMenorDeEdadException extends ReglaDeNegocioException {

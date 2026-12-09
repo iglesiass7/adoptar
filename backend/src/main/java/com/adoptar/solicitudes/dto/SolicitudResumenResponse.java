@@ -5,7 +5,7 @@ import com.adoptar.solicitudes.dominio.Solicitud;
 import java.time.Instant;
 
 /**
- * Resumen de una solicitud para listados paginados de adoptantes y refugios (CU-14, CU-15).
+ * Resumen de una solicitud para listados paginados de adoptantes y refugios (CU-14 y CU-23).
  */
 public record SolicitudResumenResponse(
         Long id,

@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Cambio de contraseña (CU-05). Pide la actual para que nadie la cambie con un token robado.
+ * Cambio de contraseña (gestionar mi cuenta). Pide la actual para que nadie la cambie con un token robado.
  */
 public record CambioPasswordRequest(
         @NotBlank String passwordActual,

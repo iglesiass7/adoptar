@@ -6,8 +6,8 @@ Tablas: `usuarios` y `adoptantes` (y la ficha inicial en `refugios`, ver más ab
 
 ## Casos de uso
 
-> La numeración CU-01 a CU-05 es una propuesta: el repo solo fija que M1 va de CU-01 a CU-05
-> y que el perfil del adoptante es el CU-04.
+> La numeración es la del enunciado (ver [casos-de-uso.md](casos-de-uso.md)). CU-05, recuperar la
+> contraseña, es opcional y no se hizo. "Gestionar mi cuenta" y "Administrar cuentas" son extras.
 
 | CU | Nombre | Actor | Endpoint |
 | --- | --- | --- | --- |
@@ -15,8 +15,9 @@ Tablas: `usuarios` y `adoptantes` (y la ficha inicial en `refugios`, ver más ab
 | CU-02 | Registrar refugio | Visitante | `POST /api/v1/auth/registro/refugio` |
 | CU-03 | Iniciar sesión | Visitante | `POST /api/v1/auth/login` |
 | CU-04 | Completar perfil de adoptante | Adoptante | `GET` y `PUT /api/v1/usuarios/yo/perfil` |
-| CU-05 | Gestionar mi cuenta | Cualquier usuario logueado | `GET` y `PUT /api/v1/usuarios/yo`, `PUT /api/v1/usuarios/yo/password` |
-| — | Administrar cuentas | Admin | `GET /api/v1/admin/usuarios`, `POST /api/v1/admin/usuarios/{id}/desactivar` y `/reactivar` |
+| CU-05 | Recuperar contraseña | Usuario | Opcional, no se hizo |
+| Extra | Gestionar mi cuenta | Cualquier usuario logueado | `GET` y `PUT /api/v1/usuarios/yo`, `PUT /api/v1/usuarios/yo/password` |
+| Extra | Administrar cuentas | Admin | `GET /api/v1/admin/usuarios`, `POST /api/v1/admin/usuarios/{id}/desactivar` y `/reactivar` |
 
 ```mermaid
 flowchart LR
@@ -30,7 +31,8 @@ flowchart LR
         cu02(["CU-02 Registrar refugio"])
         cu03(["CU-03 Iniciar sesión"])
         cu04(["CU-04 Completar perfil de adoptante"])
-        cu05(["CU-05 Gestionar mi cuenta"])
+        cu05(["CU-05 Recuperar contraseña"])
+        cuenta(["Gestionar mi cuenta"])
         adm(["Administrar cuentas"])
     end
 
@@ -38,10 +40,16 @@ flowchart LR
     visitante --- cu02
     visitante --- cu03
     adoptante --- cu04
+    logueado --- cuenta
     logueado --- cu05
     admin --- adm
     adoptante -.->|es un| logueado
     admin -.->|es un| logueado
+
+    classDef opcional stroke-dasharray: 6 4,color:#777777
+    classDef extra fill:#e3eef9,stroke:#24609e
+    class cu05 opcional
+    class cuenta,adm extra
 ```
 
 ## Diagrama de clases

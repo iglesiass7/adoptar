@@ -8,56 +8,60 @@ Tablas: `preguntas`, `solicitudes`, `respuestas`, `entrevistas` y `adopciones`.
 
 ## Casos de uso
 
+> La numeración es la del enunciado (ver [casos-de-uso.md](casos-de-uso.md)). Los listados y el
+> detalle que usa el refugio en su panel son parte de CU-23 (M4).
+
 | CU | Nombre | Actor | Endpoint |
 | --- | --- | --- | --- |
-| CU-12 | Gestionar cuestionario de adopción | Refugio / Autenticado (consulta) | `GET /api/v1/preguntas?refugioId=`, `GET /api/v1/preguntas/mias`, `POST /api/v1/preguntas`, `PUT` y `DELETE /api/v1/preguntas/{id}` |
-| CU-13 | Enviar solicitud de adopción | Adoptante | `POST /api/v1/solicitudes` |
-| CU-14 | Listar mis solicitudes | Adoptante | `GET /api/v1/solicitudes/mias` |
-| CU-15 | Listar solicitudes recibidas | Refugio | `GET /api/v1/solicitudes/recibidas` |
-| CU-16 | Ver detalle y tomar en revisión | Adoptante, Refugio, Admin / Refugio | `GET /api/v1/solicitudes/{id}`, `POST /api/v1/solicitudes/{id}/revisar` |
-| CU-17 | Agendar entrevista y registrar resultado | Refugio | `POST` y `PUT /api/v1/solicitudes/{id}/entrevista` |
-| CU-18 | Aprobar o rechazar solicitud | Refugio | `POST /api/v1/solicitudes/{id}/aprobar`, `POST /api/v1/solicitudes/{id}/rechazar` |
-| CU-19 | Cancelar solicitud | Adoptante / Refugio (si `APROBADA`) | `POST /api/v1/solicitudes/{id}/cancelar` |
-| CU-20 | Registrar entrega de mascota | Refugio | `POST /api/v1/solicitudes/{id}/entregar` |
-| CU-21 | Expirar solicitudes sin revisión (30 días) | Sistema (tarea programada) | `ExpiracionSolicitudesService.expirarVencidas` |
+| CU-12 | Definir el cuestionario del refugio | Refugio (cualquier usuario puede consultar las preguntas activas) | `GET /api/v1/preguntas?refugioId=`, `GET /api/v1/preguntas/mias`, `POST /api/v1/preguntas`, `PUT` y `DELETE /api/v1/preguntas/{id}` |
+| CU-13 | Enviar una solicitud de adopción | Adoptante | `POST /api/v1/solicitudes` |
+| CU-14 | Ver mis solicitudes y su estado | Adoptante | `GET /api/v1/solicitudes/mias`, `GET /api/v1/solicitudes/{id}` |
+| CU-15 | Cancelar mi solicitud | Adoptante (y el refugio, si está `APROBADA`: flujo alternativo de CU-20) | `POST /api/v1/solicitudes/{id}/cancelar` |
+| CU-16 | Tomar una solicitud para revisión | Refugio dueño | `POST /api/v1/solicitudes/{id}/revisar` |
+| CU-17 | Agendar entrevista (y registrar su resultado) | Refugio dueño | `POST` y `PUT /api/v1/solicitudes/{id}/entrevista` |
+| CU-18 | Aprobar una solicitud | Refugio dueño | `POST /api/v1/solicitudes/{id}/aprobar` |
+| CU-19 | Rechazar una solicitud | Refugio dueño | `POST /api/v1/solicitudes/{id}/rechazar` |
+| CU-20 | Registrar la entrega | Refugio dueño | `POST /api/v1/solicitudes/{id}/entregar` |
+| CU-21 | Expirar solicitudes vencidas (30 días) | Sistema (tarea programada) | `ExpiracionSolicitudesService.expirarVencidas` |
+| CU-23 (M4) | Panel del refugio: solicitudes recibidas y su detalle | Refugio | `GET /api/v1/solicitudes/recibidas`, `GET /api/v1/solicitudes/{id}` |
 
 ```mermaid
 flowchart LR
     adoptante(["👤 Adoptante"])
     refugio(["🏠 Refugio"])
-    admin(["🛡️ Admin"])
     sistema(["⏱️ Sistema"])
 
     subgraph M3 ["M3 · Solicitudes de adopción"]
-        cu12(["CU-12 Gestionar cuestionario"])
-        cu13(["CU-13 Enviar solicitud"])
-        cu14(["CU-14 Listar mis solicitudes"])
-        cu15(["CU-15 Listar solicitudes recibidas"])
-        cu16a(["CU-16 Ver detalle de solicitud"])
-        cu16b(["CU-16 Tomar en revisión"])
-        cu17(["CU-17 Agendar y evaluar entrevista"])
-        cu18(["CU-18 Aprobar o rechazar solicitud"])
-        cu19(["CU-19 Cancelar solicitud"])
-        cu20(["CU-20 Registrar entrega"])
+        cu12(["CU-12 Definir el cuestionario"])
+        cu13(["CU-13 Enviar una solicitud"])
+        cu14(["CU-14 Ver mis solicitudes"])
+        cu15(["CU-15 Cancelar mi solicitud"])
+        cu16(["CU-16 Tomar para revisión"])
+        cu17(["CU-17 Agendar entrevista"])
+        cu18(["CU-18 Aprobar una solicitud"])
+        cu19(["CU-19 Rechazar una solicitud"])
+        cu20(["CU-20 Registrar la entrega"])
         cu21(["CU-21 Expirar solicitudes vencidas"])
+    end
+
+    subgraph M4 ["M4 · Refugios"]
+        cu23(["CU-23 Panel del refugio: solicitudes recibidas"])
     end
 
     adoptante --- cu13
     adoptante --- cu14
-    adoptante --- cu16a
-    adoptante --- cu19
+    adoptante --- cu15
 
     refugio --- cu12
-    refugio --- cu15
-    refugio --- cu16a
-    refugio --- cu16b
+    refugio --- cu23
+    refugio --- cu16
     refugio --- cu17
     refugio --- cu18
     refugio --- cu19
     refugio --- cu20
 
-    admin --- cu16a
     sistema --- cu21
+    cu18 -.->|incluye: rechaza las demás| cu19
 ```
 
 ## Diagrama de clases del dominio
@@ -194,21 +198,21 @@ Capas del módulo, de afuera hacia adentro:
 stateDiagram-v2
     [*] --> ENVIADA: CU-13 enviar solicitud
     ENVIADA --> EN_REVISION: CU-16 refugio la toma
-    ENVIADA --> RECHAZADA: CU-18 rechazo directo o por otra aprobada (Regla 7)
-    ENVIADA --> EXPIRADA: CU-21 30 días sin revisión
-    ENVIADA --> CANCELADA: adoptante cancela o baja de mascota (Regla 12)
+    ENVIADA --> RECHAZADA: CU-19 rechazo directo, o por otra aprobada (Regla 7)
+    ENVIADA --> EXPIRADA: CU-21 30 días sin revisión (Regla 14)
+    ENVIADA --> CANCELADA: CU-15 el adoptante cancela, o baja de mascota (Regla 12)
 
     EN_REVISION --> ENTREVISTA: CU-17 agendar entrevista
     EN_REVISION --> APROBADA: CU-18 aprobación sin entrevista
-    EN_REVISION --> RECHAZADA: CU-18 rechazo con motivo (o por otra aprobada)
-    EN_REVISION --> CANCELADA: adoptante cancela o baja de mascota (Regla 12)
+    EN_REVISION --> RECHAZADA: CU-19 rechazo con motivo (o por otra aprobada)
+    EN_REVISION --> CANCELADA: CU-15 el adoptante cancela, o baja de mascota (Regla 12)
 
     ENTREVISTA --> APROBADA: CU-18 aprobación
-    ENTREVISTA --> RECHAZADA: CU-18 rechazo con motivo (o por otra aprobada)
-    ENTREVISTA --> CANCELADA: adoptante cancela o baja de mascota (Regla 12)
+    ENTREVISTA --> RECHAZADA: CU-19 rechazo con motivo (o por otra aprobada)
+    ENTREVISTA --> CANCELADA: CU-15 el adoptante cancela, o baja de mascota (Regla 12)
 
     APROBADA --> COMPLETADA: CU-20 registrar entrega
-    APROBADA --> CANCELADA: CU-19 se cayó la adopción o baja de mascota (Regla 12)
+    APROBADA --> CANCELADA: se cayó la adopción (Regla 9) o baja de mascota (Regla 12)
 
     COMPLETADA --> [*]
     RECHAZADA --> [*]
@@ -223,14 +227,16 @@ stateDiagram-v2
 | Regla 1: solo se pueden solicitar mascotas en estado `DISPONIBLE` | `Solicitud.crear` (`MascotaNoDisponibleException`, HTTP 409) |
 | Regla 2: máximo una solicitud activa por adoptante y mascota | `SolicitudService.crear` (`SolicitudDuplicadaException`) + índice único parcial `uq_solicitud_activa_por_mascota` |
 | Regla 3: máximo 3 solicitudes activas simultáneas por adoptante | `SolicitudService.crear` (`LimiteSolicitudesActivasException`, HTTP 409) |
-| Regla 4: el adoptante debe tener su perfil completo | `PerfilAdoptanteService.exigirPerfilCompleto` llamado desde `SolicitudService.crear` |
-| Regla 5: el adoptante debe ser mayor de 18 años | `SolicitudService.crear` (`AdoptanteMenorDeEdadException`, HTTP 409) |
-| Regla 6: respuestas completas a preguntas obligatorias activas y formato válido según `TipoPregunta` | `SolicitudService.registrarRespuestas` (`PreguntasObligatoriasIncompletasException`) y `Solicitud.agregarRespuesta` (`RespuestaInvalidaException`) |
+| Regla 4: el adoptante debe tener su perfil completo y ser mayor de 18 años | `PerfilAdoptanteService.exigirPerfilCompleto` llamado desde `SolicitudService.crear`, y `SolicitudService.crear` (`AdoptanteMenorDeEdadException`, HTTP 409) |
+| Regla 5: respuestas completas a preguntas obligatorias activas y formato válido según `TipoPregunta` | `SolicitudService.registrarRespuestas` (`PreguntasObligatoriasIncompletasException`) y `Solicitud.agregarRespuesta` (`RespuestaInvalidaException`) |
+| Regla 6: solo el refugio dueño de la mascota revisa, agenda, aprueba, rechaza o entrega | `SolicitudService.buscarDelRefugio` (`AccesoDenegadoException`, HTTP 403) |
 | Regla 7: aprobar una solicitud reserva la mascota (`RESERVADA`) y rechaza automáticamente las competidoras activas (`"Otra solicitud fue aprobada"`) | `Solicitud.aprobar`, `SolicitudService.aprobar` e índice único parcial `uq_una_aprobada_por_mascota` |
 | Regla 8: registrar la entrega completa la solicitud (`COMPLETADA`), crea `Adopcion` y marca la mascota `ADOPTADA` | `Solicitud.completar` y `SolicitudService.registrarEntrega` |
 | Regla 9: cancelar una solicitud `APROBADA` (por adoptante o refugio) libera la mascota a `DISPONIBLE`; un refugio no puede cancelar en otros estados | `SolicitudService.cancelar` (403 si no corresponde) y `Solicitud.cancelar` (`mascota.liberar()`) |
 | Regla 10: todo rechazo exige motivo no vacío | `RechazarSolicitudRequest` (`@NotBlank`, HTTP 400), `Solicitud.rechazar` (`MotivoRechazoObligatorioException`) y `ck_solicitudes_rechazo_con_motivo` |
 | Regla 12: la baja de una mascota cancela automáticamente sus solicitudes activas sin liberar la mascota (`NO_DISPONIBLE`) | `SolicitudService.alDarDeBajaMascota` (`@EventListener`) y `Solicitud.cancelarPorBajaDeMascota` |
+| Regla 14: una solicitud `ENVIADA` sin tomar durante 30 días pasa sola a `EXPIRADA` | `ExpiracionSolicitudesService.expirarVencidas` (`@Scheduled`, todos los días a las 3) |
+| Regla 15: todo cambio de estado genera un aviso | Cada cambio publica `SolicitudEstadoCambiadoEvent`; lo escucha M5 (`NotificacionService`) |
 
 ## Decisiones de diseño
 
