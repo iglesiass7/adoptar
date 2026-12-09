@@ -17,6 +17,7 @@ public record SolicitudDetalleResponse(
         String nombreMascota,
         Long refugioId,
         Long adoptanteId,
+        AdoptanteResumen adoptante,
         EstadoSolicitud estado,
         String motivoRechazo,
         Instant fechaDecision,
@@ -27,8 +28,13 @@ public record SolicitudDetalleResponse(
         EvaluacionCompatibilidad compatibilidad
 ) {
 
+    /** Nombre y contacto del adoptante: el refugio los necesita para coordinar la entrevista. */
+    public record AdoptanteResumen(Long id, String nombre, String email, String telefono) {
+    }
+
     public static SolicitudDetalleResponse de(Solicitud solicitud, Entrevista entrevista, Adopcion adopcion,
-                                              EvaluacionCompatibilidad compatibilidad) {
+                                              EvaluacionCompatibilidad compatibilidad,
+                                              AdoptanteResumen adoptante) {
         List<RespuestaResponse> respuestasDto = solicitud.getRespuestas().stream()
                 .map(RespuestaResponse::de)
                 .toList();
@@ -38,6 +44,7 @@ public record SolicitudDetalleResponse(
                 solicitud.getMascota().getNombre(),
                 solicitud.getMascota().getRefugioId(),
                 solicitud.getAdoptanteId(),
+                adoptante,
                 solicitud.getEstado(),
                 solicitud.getMotivoRechazo(),
                 solicitud.getFechaDecision(),

@@ -1,122 +1,66 @@
-import { useEffect, useState } from 'react'
-import { API_URL, obtenerSalud, type EstadoComponente, type Salud } from './api/salud'
+// Mapa de pantallas de la app. Todas comparten el encabezado y el pie de <Diseno>.
+// <Protegida> pide sesión (y el rol que corresponda) antes de mostrar la pantalla.
+import { Route, Routes } from 'react-router'
+import { Diseno } from './componentes/Diseno'
+import { Protegida } from './componentes/Protegida'
+import AdminRefugios from './paginas/admin/AdminRefugios'
+import AdminUsuarios from './paginas/admin/AdminUsuarios'
+import Catalogo from './paginas/Catalogo'
+import DetalleSolicitud from './paginas/DetalleSolicitud'
+import Estado from './paginas/Estado'
+import FichaMascota from './paginas/FichaMascota'
+import Ingresar from './paginas/Ingresar'
+import MiCuenta from './paginas/MiCuenta'
+import MiPerfil from './paginas/adoptante/MiPerfil'
+import MisSolicitudes from './paginas/adoptante/MisSolicitudes'
+import Solicitar from './paginas/adoptante/Solicitar'
+import NoEncontrada from './paginas/NoEncontrada'
+import Notificaciones from './paginas/Notificaciones'
+import PerfilRefugio from './paginas/PerfilRefugio'
+import Registro from './paginas/Registro'
+import Cuestionario from './paginas/refugio/Cuestionario'
+import { EditarMascota, NuevaMascota } from './paginas/refugio/FormMascota'
+import Panel from './paginas/refugio/Panel'
+import SolicitudesRecibidas from './paginas/refugio/SolicitudesRecibidas'
 
-// Los tres estados posibles de la consulta a la API
-type Consulta =
-  | { tipo: 'cargando' }
-  | { tipo: 'ok'; salud: Salud }
-  | { tipo: 'error'; mensaje: string }
-
-// En desarrollo Swagger se abre directo en el backend; en producción, en la URL pública.
-const SWAGGER_URL = `${API_URL || 'http://localhost:8080'}/swagger-ui.html`
-
-function App() {
-  const [consulta, setConsulta] = useState<Consulta>({ tipo: 'cargando' })
-  const [intento, setIntento] = useState(0)
-
-  // Cada vez que cambia "intento" se vuelve a consultar la salud de la API
-  useEffect(() => {
-    let cancelada = false
-    obtenerSalud()
-      .then((salud) => {
-        if (!cancelada) setConsulta({ tipo: 'ok', salud })
-      })
-      .catch((error: unknown) => {
-        if (!cancelada) {
-          const mensaje = error instanceof Error ? error.message : 'Error desconocido'
-          setConsulta({ tipo: 'error', mensaje })
-        }
-      })
-    // Si el componente se desmonta antes de que llegue la respuesta, la ignoramos
-    return () => {
-      cancelada = true
-    }
-  }, [intento])
-
-  function reintentar() {
-    setConsulta({ tipo: 'cargando' })
-    setIntento((n) => n + 1)
-  }
-
+export default function App() {
   return (
-    <main className="pagina">
-      <header className="encabezado">
-        <Huella />
-        <div>
-          <h1>AdoptAR</h1>
-          <p className="subtitulo">Plataforma de gestión de adopción de mascotas</p>
-        </div>
-      </header>
+    <Routes>
+      <Route element={<Diseno />}>
+        {/* Públicas */}
+        <Route index element={<Catalogo />} />
+        <Route path="mascotas/:id" element={<FichaMascota />} />
+        <Route path="refugios/:id" element={<PerfilRefugio />} />
+        <Route path="ingresar" element={<Ingresar />} />
+        <Route path="registro" element={<Registro />} />
+        <Route path="estado" element={<Estado />} />
 
-      <section className="tarjeta" aria-live="polite">
-        <h2>Estado del sistema</h2>
-        <EstadoSistema consulta={consulta} />
-        <div className="acciones">
-          <button type="button" onClick={reintentar} disabled={consulta.tipo === 'cargando'}>
-            Volver a verificar
-          </button>
-          <a href={SWAGGER_URL} target="_blank" rel="noreferrer">
-            Documentación de la API (Swagger)
-          </a>
-        </div>
-      </section>
+        {/* Adoptante */}
+        <Route path="mascotas/:id/solicitar" element={<Protegida roles={['ADOPTANTE']}><Solicitar /></Protegida>} />
+        <Route path="perfil" element={<Protegida roles={['ADOPTANTE']}><MiPerfil /></Protegida>} />
+        <Route path="mis-solicitudes" element={<Protegida roles={['ADOPTANTE']}><MisSolicitudes /></Protegida>} />
 
-      <p className="pie">Iteración 0 · esqueleto del proyecto</p>
-    </main>
+        {/* Refugio */}
+        <Route path="panel" element={<Protegida roles={['REFUGIO']}><Panel /></Protegida>} />
+        <Route path="panel/mascotas/nueva" element={<Protegida roles={['REFUGIO']}><NuevaMascota /></Protegida>} />
+        <Route path="panel/mascotas/:id/editar" element={<Protegida roles={['REFUGIO']}><EditarMascota /></Protegida>} />
+        <Route path="panel/cuestionario" element={<Protegida roles={['REFUGIO']}><Cuestionario /></Protegida>} />
+        <Route path="panel/solicitudes" element={<Protegida roles={['REFUGIO']}><SolicitudesRecibidas /></Protegida>} />
+
+        {/* Administración */}
+        <Route path="admin/refugios" element={<Protegida roles={['ADMIN']}><AdminRefugios /></Protegida>} />
+        <Route path="admin/usuarios" element={<Protegida roles={['ADMIN']}><AdminUsuarios /></Protegida>} />
+
+        {/* Cualquier usuario con sesión */}
+        <Route
+          path="solicitudes/:id"
+          element={<Protegida roles={['ADOPTANTE', 'REFUGIO']}><DetalleSolicitud /></Protegida>}
+        />
+        <Route path="notificaciones" element={<Protegida><Notificaciones /></Protegida>} />
+        <Route path="cuenta" element={<Protegida><MiCuenta /></Protegida>} />
+
+        <Route path="*" element={<NoEncontrada />} />
+      </Route>
+    </Routes>
   )
 }
-
-function EstadoSistema({ consulta }: { consulta: Consulta }) {
-  if (consulta.tipo === 'cargando') {
-    return <p className="mensaje">Consultando la API…</p>
-  }
-  if (consulta.tipo === 'error') {
-    return (
-      <ul className="estados">
-        <Fila nombre="API" estado="DOWN" detalle={consulta.mensaje} />
-      </ul>
-    )
-  }
-  // Si la API respondió, está viva; el estado de la base viene en el componente "db"
-  const baseDeDatos = consulta.salud.components?.db?.status ?? 'UNKNOWN'
-  return (
-    <ul className="estados">
-      <Fila nombre="API" estado="UP" />
-      <Fila nombre="Base de datos" estado={baseDeDatos} />
-    </ul>
-  )
-}
-
-const ETIQUETAS: Record<EstadoComponente, string> = {
-  UP: 'Funcionando',
-  DOWN: 'Sin respuesta',
-  OUT_OF_SERVICE: 'Fuera de servicio',
-  UNKNOWN: 'Desconocido',
-}
-
-function Fila(props: { nombre: string; estado: EstadoComponente; detalle?: string }) {
-  return (
-    <li className="estado">
-      <span className={`punto punto-${props.estado.toLowerCase()}`} aria-hidden="true" />
-      <span className="nombre">{props.nombre}</span>
-      <span className="valor">{ETIQUETAS[props.estado]}</span>
-      {props.detalle && <span className="detalle">{props.detalle}</span>}
-    </li>
-  )
-}
-
-function Huella() {
-  return (
-    <svg className="huella" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
-      <g fill="currentColor">
-        <ellipse cx="32" cy="43" rx="14" ry="12" />
-        <ellipse cx="13" cy="27" rx="6" ry="7.5" />
-        <ellipse cx="24.5" cy="15" rx="6" ry="7.5" />
-        <ellipse cx="39.5" cy="15" rx="6" ry="7.5" />
-        <ellipse cx="51" cy="27" rx="6" ry="7.5" />
-      </g>
-    </svg>
-  )
-}
-
-export default App

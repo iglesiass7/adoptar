@@ -58,8 +58,10 @@ Por ejemplo: `jdbc:postgresql://ep-algo-123456.us-east-1.aws.neon.tech/neondb?ss
 ## Paso 3: comprobar que anda
 
 1. `https://adoptar-api.onrender.com/actuator/health` tiene que responder `{"status":"UP", ...}`.
-2. `https://adoptar.onrender.com` tiene que mostrar el estado del sistema con la API y la base en verde.
+2. `https://adoptar.onrender.com` tiene que mostrar el catálogo con las mascotas de prueba. El estado de la API y de la base está en **Estado del sistema**, al pie de la página.
 3. La documentación de la API queda en `https://adoptar-api.onrender.com/swagger-ui.html`.
+
+Nuestra demo quedó en `https://adoptar-vsw8.onrender.com` (front) y `https://adoptar-api-z7z3.onrender.com` (API).
 
 ## Si Render les puso otro nombre
 
@@ -102,5 +104,5 @@ Dos cuidados:
 | --- | --- |
 | La API no arranca | Render → adoptar-api → **Logs** |
 | Error de conexión a la base | Que la URL termine en `?sslmode=require` y que sea la conexión directa (sin `-pooler`) |
-| `/actuator/health` anda pero el front muestra la API caída | `CORS_ORIGENES`: tiene que ser la URL exacta del front, con `https://` y sin barra final |
+| `/actuator/health` anda pero el front no carga las mascotas | `CORS_ORIGENES`: tiene que ser la URL exacta del front, con `https://` y sin barra final |
 | Falla el build del front | Que el servicio `adoptar` tenga `NODE_VERSION=22` |

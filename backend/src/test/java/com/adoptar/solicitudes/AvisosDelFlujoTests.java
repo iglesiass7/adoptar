@@ -135,6 +135,26 @@ class AvisosDelFlujoTests {
                 .andExpect(jsonPath("$[0].mensaje").value("Se concretó la adopción de Lola"));
     }
 
+    @Test
+    void alAgendarLaEntrevistaLeAvisaConLaFechaEnHoraArgentina() throws Exception {
+        long deAna = ayuda.crearSolicitud(ana, lola);
+        accion(sur, deAna, "revisar");
+
+        mvc.perform(post(URL + "/{id}/entrevista", deAna)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(sur))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fecha": "2030-03-15T18:30:00Z", "modalidad": "VIDEOLLAMADA"}
+                                """))
+                .andExpect(status().isOk());
+
+        // 18:30 UTC son las 15:30 en Argentina (UTC-3): el aviso no muestra la hora UTC ni el enum crudo
+        avisos(ana)
+                .andExpect(jsonPath("$[0].tipo").value("ENTREVISTA_PROGRAMADA"))
+                .andExpect(jsonPath("$[0].mensaje").value("Se programó una entrevista por tu solicitud para Lola: "
+                        + "Entrevista por videollamada el 15/3/2030 a las 15:30"));
+    }
+
     /** Un paso sin cuerpo del flujo: revisar, aprobar, cancelar. */
     private void accion(String token, long solicitudId, String accion) throws Exception {
         mvc.perform(post(URL + "/{id}/" + accion, solicitudId)

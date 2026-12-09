@@ -7,6 +7,17 @@ Proyecto de **Diseño de Sistemas — UTN FRBA**.
 
 ![CI](https://github.com/iglesiass7/adoptar/actions/workflows/ci.yml/badge.svg)
 
+## Demo online
+
+| Qué | URL |
+| --- | --- |
+| La app | https://adoptar-vsw8.onrender.com |
+| Documentación de la API (Swagger) | https://adoptar-api-z7z3.onrender.com/swagger-ui.html |
+
+Para probarla, en **Ingresar** hay botones para entrar con las cuentas de prueba (adoptante, refugio
+y administración). El plan gratis de Render apaga el backend si nadie lo usa durante 15 minutos:
+la primera visita puede tardar alrededor de un minuto (la app avisa mientras tanto).
+
 ## Stack
 
 | Capa | Tecnología |
@@ -38,6 +49,12 @@ adoptar/
 │               ├── migration/    esquema de la base (Flyway)
 │               └── demo/         datos de prueba (solo en desarrollo)
 ├── frontend/                 interfaz web (React + Vite)
+│   └── src/
+│       ├── api/                  cliente HTTP, tipos y una función por endpoint
+│       ├── sesion/               sesión del usuario (token JWT)
+│       ├── componentes/          piezas comunes: encabezado, formularios, tarjetas
+│       ├── paginas/              una pantalla por caso de uso (adoptante/, refugio/, admin/)
+│       └── util/                 formatos de fecha y hooks para pedir datos
 ├── docs/                     propuesta y diagramas
 ├── docker-compose.yml        base de datos para desarrollo
 └── .env.example              configuración local (copiar como .env)
@@ -88,7 +105,8 @@ npm run dev
 | Estado de la API | http://localhost:8080/actuator/health |
 | Documentación de la API (Swagger) | http://localhost:8080/swagger-ui.html |
 
-Si la pantalla del frontend muestra la API y la base en verde, está todo funcionando.
+Si en el frontend aparece el catálogo con las mascotas de prueba, está todo funcionando. El estado
+de la API y de la base se ve en **Estado del sistema**, al pie de la página.
 
 ## Datos de prueba
 
