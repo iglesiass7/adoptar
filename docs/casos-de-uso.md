@@ -1,7 +1,7 @@
 # Casos de uso
 
-La numeración es la del enunciado del proyecto: **28 casos de uso**, de los cuales 22 son el MVP
-obligatorio y 6 son opcionales. Están hechos los 22 del MVP. De los opcionales no se hizo ninguno, y
+La numeración es la del enunciado del proyecto: **28 casos de uso**, de los cuales 24 son el MVP
+obligatorio y 4 son opcionales. Están hechos los 24 del MVP. De los opcionales no se hizo ninguno, y
 además hay algunos **extras** que no estaban en el enunciado pero la app necesitaba (por ejemplo,
 cambiar la contraseña).
 
