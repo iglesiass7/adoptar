@@ -110,7 +110,7 @@ La excepción es M4: `refugio` todavía tiene setters y la verificación la camb
 
 ### 2.1 State: el ciclo de vida de la solicitud y de la mascota
 
-**Problema.** Una solicitud tiene 8 estados y 15 transiciones válidas. Todas las demás tienen que
+**Problema.** Una solicitud tiene 8 estados y 13 transiciones válidas. Todas las demás tienen que
 fallar, vengan de donde vengan (la API, la tarea programada o un evento).
 
 **Solución.** Cada estado sabe a qué estados puede pasar. `EstadoSolicitud` es un enum en el que cada
